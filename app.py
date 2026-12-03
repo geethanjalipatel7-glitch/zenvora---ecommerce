@@ -450,7 +450,7 @@ def update_order_status(order_id):
 
     return redirect(url_for("admin"))
 
-    with app.app_context():
+with app.app_context():
         db.create_all()
         seed_data()
 if __name__ == "__main__":
