@@ -1,1 +1,150 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zenvora | Home & Aesthetic Store</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #faf7f2;
+            color: #2f2a24;
+        }
+        .navbar {
+            background-color: #23201d;
+        }
+        .hero-box {
+            background-color: #efe8dd;
+            border-radius: 14px;
+        }
+        .btn-zenvora {
+            background-color: #3d5a45;
+            color: #ffffff;
+            border: none;
+        }
+        .btn-zenvora:hover {
+            background-color: #2e4535;
+            color: #ffffff;
+        }
+        .category-badge {
+            background-color: #e8dfd1;
+            color: #4f4335;
+        }
+        .product-card {
+            border: 1px solid #e6ddd0;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark py-3">
+        <div class="container">
+            <a class="navbar-brand fw-bold fs-4" href="{{ url_for('index') }}">Zenvora</a>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a href="{{ url_for('cart') }}" class="btn btn-outline-light btn-sm">
+                    Cart ({{ cart_count }})
+                </a>
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('orders') }}" class="btn btn-outline-light btn-sm">My Orders</a>
+                    <a href="{{ url_for('profile') }}" class="btn btn-outline-light btn-sm">{{ current_user.name }}</a>
+                    {% if current_user.is_admin %}
+                        <a href="{{ url_for('admin') }}" class="btn btn-warning btn-sm fw-semibold">Admin</a>
+                    {% endif %}
+                    <a href="{{ url_for('logout') }}" class="btn btn-outline-secondary btn-sm text-light">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-sm">Login</a>
+                    <a href="{{ url_for('register') }}" class="btn btn-zenvora btn-sm">Sign Up</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="hero-box p-4 p-md-5 mb-4">
+            <p class="text-uppercase small fw-semibold text-muted mb-1">Curated Living</p>
+            <h1 class="fw-bold mb-2">Elevate Your Space with Zenvora</h1>
+            <p class="text-muted mb-4">Thoughtfully designed home decor, ambient lighting, and desk essentials.</p>
+
+            <form action="{{ url_for('index') }}" method="GET" class="row g-2">
+                {% if selected_category %}
+                    <input type="hidden" name="category" value="{{ selected_category }}">
+                {% endif %}
+                <div class="col-md-8">
+                    <input type="text"
+                           name="q"
+                           value="{{ search_query or '' }}"
+                           class="form-control"
+                           placeholder="Search lamps, vases, candles...">
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-zenvora flex-fill">Search</button>
+                    {% if search_query or selected_category %}
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary">Reset</a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            <a href="{{ url_for('index', q=search_query) }}"
+               class="btn btn-sm {% if not selected_category %}btn-zenvora{% else %}btn-outline-secondary{% endif %}">
+                All
+            </a>
+            {% for cat in categories %}
+                <a href="{{ url_for('index', category=cat, q=search_query) }}"
+                   class="btn btn-sm {% if selected_category|lower == cat|lower %}btn-zenvora{% else %}btn-outline-secondary{% endif %}">
+                    {{ cat }}
+                </a>
+            {% endfor %}
+        </div>
+
+        <div class="row g-4">
+            {% for product in products %}
+                {% set svg_fallback = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='400'><rect width='100%25' height='100%25' fill='%23ede6dc'/><text x='50%25' y='48%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='26' font-weight='bold' fill='%235c4d3c'>" ~ (product.category | urlencode) ~ "</text><text x='50%25' y='60%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='18' fill='%237c7267'>" ~ (product.name | urlencode) ~ "</text></svg>" %}
+                {% set img_src = product.image if (product.image and (product.image.startswith('http://') or product.image.startswith('https://'))) else svg_fallback %}
+                <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                    <div class="card h-100 shadow-sm product-card">
+                        <img src="{{ img_src }}"
+                             data-fallback="{{ svg_fallback }}"
+                             onerror="this.onerror=null;this.src=this.dataset.fallback;"
+                             class="card-img-top"
+                             alt="{{ product.name }}"
+                             style="height: 200px; object-fit: cover;">
+                        <div class="card-body d-flex flex-column">
+                            <span class="badge category-badge mb-2 align-self-start">{{ product.category }}</span>
+                            <h5 class="card-title fw-semibold mb-1">{{ product.name }}</h5>
+                            <p class="card-text small text-muted mb-3">{{ product.description }}</p>
+                            <div class="mt-auto">
+                                <p class="fw-bold fs-5 mb-2" style="color: #3d5a45;">₹{{ product.price }}</p>
+                                <a href="{{ url_for('add_to_cart', product_id=product.id) }}" class="btn btn-zenvora w-100">
+                                    Add to Cart
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="col-12 text-center py-5">
+                    <h5 class="text-muted">No items found matching your search or filter.</h5>
+                    <a href="{{ url_for('index') }}" class="btn btn-outline-secondary btn-sm mt-2">Reset Filters</a>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
