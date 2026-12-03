@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zenvora | My Orders</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #faf8f5;
+            color: #2f2a26;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar-zenvora {
+            background-color: #2f2a26;
+        }
+        .card {
+            border: none;
+            border-radius: 14px;
+        }
+        .btn-zenvora {
+            background-color: #5c4d3c;
+            color: #ffffff;
+            border: none;
+        }
+        .btn-zenvora:hover {
+            background-color: #43372a;
+            color: #ffffff;
+        }
+        .track-steps {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin: 14px 0 18px 0;
+        }
+        .track-step {
+            text-align: center;
+            padding: 8px 6px;
+            border-radius: 10px;
+            background-color: #f1ede6;
+            color: #7c7267;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: 1px solid #e3ddd3;
+        }
+        .track-step.done {
+            background-color: #e6f0e8;
+            color: #2f5239;
+            border-color: #9fc2a8;
+        }
+        .track-step.current {
+            background-color: #5c4d3c;
+            color: #ffffff;
+            border-color: #5c4d3c;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-zenvora py-3">
+        <div class="container">
+            <a class="navbar-brand fw-bold fs-4" href="/">Zenvora</a>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a href="/" class="btn btn-outline-light btn-sm">Continue Shopping</a>
+                <a href="/cart" class="btn btn-outline-warning btn-sm">Cart</a>
+                {% if current_user.is_admin %}
+                    <a href="/admin" class="btn btn-warning btn-sm fw-semibold">Admin</a>
+                {% endif %}
+                <a href="/logout" class="btn btn-outline-light btn-sm">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        <h3 class="fw-bold mb-4">My Orders & Tracking</h3>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }} py-2 small">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% if orders %}
+            {% set stages = ['Confirmed', 'Packed', 'Shipped', 'Delivered'] %}
+            {% for order in orders %}
+            {% set current_idx = stages.index(order.status) if order.status in stages else 0 %}
+            <div class="card shadow-sm p-4 mb-3 bg-white">
+                <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom pb-2 mb-2">
+                    <div>
+                        <span class="fw-bold fs-5">Order #{{ order.id }}</span>
+                        <span class="text-muted small ms-2">{{ order.created_at.strftime('%d %b %Y, %I:%M %p') if order.created_at else '' }}</span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <span class="badge bg-success">{{ order.payment_status }}</span>
+                        <span class="badge bg-dark">{{ order.status }}</span>
+                    </div>
+                </div>
+
+                <div class="track-steps">
+                    {% for stage in stages %}
+                        {% set idx = loop.index0 %}
+                        <div class="track-step {% if idx < current_idx %}done{% elif idx == current_idx %}current{% endif %}">
+                            {{ loop.index }}. {{ stage }}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    <div class="small text-muted fw-semibold mb-1">Items:</div>
+                    {% for item in order.items %}
+                        <div class="d-flex justify-content-between small py-1">
+                            <span>{{ item.product_name }} × {{ item.quantity }}</span>
+                            <span class="fw-semibold">₹{{ item.price * item.quantity }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center pt-2 border-top">
+                    <div class="small text-muted">
+                        <strong>Payment:</strong> {{ order.payment_method }} | <strong>Address:</strong> {{ order.shipping_address }}
+                    </div>
+                    <div class="fs-5 fw-bold" style="color: #3d5a45;">Total: ₹{{ order.total_amount }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="card shadow-sm p-5 text-center bg-white">
+                <h5 class="text-muted mb-3">You haven't placed any orders yet.</h5>
+                <a href="/" class="btn btn-zenvora mx-auto">Browse Products</a>
+            </div>
+        {% endif %}
+    </div>
+
+</body>
+</html>
