@@ -90,10 +90,9 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom pb-2 mb-2">
                     <div>
                         <span class="fw-bold fs-5">Order #{{ order.id }}</span>
-                        <span class="text-muted small ms-2">{{ order.created_at.strftime('%d %b %Y, %I:%M %p') if order.created_at else '' }}</span>
                     </div>
                     <div class="d-flex gap-2">
-                        <span class="badge bg-success">{{ order.payment_status }}</span>
+                        <span class="badge bg-success">Paid</span>
                         <span class="badge bg-dark">{{ order.status }}</span>
                     </div>
                 </div>
@@ -108,13 +107,8 @@
                 </div>
 
                 <div class="mb-3">
-                    <div class="small text-muted fw-semibold mb-1">Items:</div>
-                    {% for item in order.items %}
-                        <div class="d-flex justify-content-between small py-1">
-                            <span>{{ item.product_name }} × {{ item.quantity }}</span>
-                            <span class="fw-semibold">₹{{ item.price * item.quantity }}</span>
-                        </div>
-                    {% endfor %}
+                    <div class="small text-muted fw-semibold mb-1">Items Ordered:</div>
+                    <div class="fw-semibold">{{ order.items_summary }}</div>
                 </div>
 
                 <div class="d-flex flex-wrap justify-content-between align-items-center pt-2 border-top">
