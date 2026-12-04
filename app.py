@@ -339,4 +339,137 @@ def checkout():
 
     for pid_str, qty in cart_data.items():
         product = Product.query.get(int(pid_str))
-        if product and
+        if product and qty > 0:
+            subtotal = product.price * qty
+            total_amount += subtotal
+            cart_items.append({"product": product, "qty": qty, "subtotal": subtotal})
+            summary_parts.append(f"{product.name} x{qty}")
+
+    if request.method == "POST":
+        address = request.form.get("address", "").strip() or current_user.address
+        payment_method = request.form.get("payment_method", "UPI / Demo Pay").strip()
+
+        if not address:
+            flash("Please provide a delivery address.", "danger")
+            return redirect(url_for("checkout"))
+
+        new_order = Order(
+            user_id=current_user.id,
+            items_summary=", ".join(summary_parts),
+            total_amount=total_amount,
+            payment_method=payment_method,
+            shipping_address=address,
+            status="Confirmed",
+        )
+        db.session.add(new_order)
+        db.session.commit()
+
+        session["cart"] = {}
+        session.modified = True
+        flash("Order placed successfully!", "success")
+        return redirect(url_for("orders"))
+
+    return render_template(
+        "checkout.html",
+        cart_items=cart_items,
+        total_amount=total_amount,
+    )
+
+
+@app.route("/orders")
+@login_required
+def orders():
+    user_orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.id.desc()).all()
+    all_products = Product.query.all()
+
+    order_cards = []
+    for order in user_orders:
+        matched_images = []
+        summary_lower = (order.items_summary or "").lower()
+        for prod in all_products:
+            if prod.name and prod.name.lower() in summary_lower:
+                if prod.image and prod.image not in matched_images:
+                    matched_images.append(prod.image)
+
+        order_cards.append({
+            "order": order,
+            "images": matched_images,
+        })
+
+    return render_template("orders.html", order_cards=order_cards)
+
+
+# -------------------- ADMIN ROUTES --------------------
+@app.route("/admin", methods=["GET", "POST"])
+@login_required
+def admin():
+    if not current_user.is_admin:
+        flash("Admin access required.", "danger")
+        return redirect(url_for("index"))
+
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        price = int(request.form.get("price", 0))
+        stock = int(request.form.get("stock", 20))
+        category = request.form.get("category", "Decor & Planters").strip()
+        description = request.form.get("description", "").strip()
+        image = request.form.get("image", "").strip()
+
+        if name and price > 0:
+            product = Product(
+                name=name,
+                price=price,
+                stock=stock,
+                category=category,
+                description=description,
+                image=image,
+            )
+            db.session.add(product)
+            db.session.commit()
+            flash(f"Product '{name}' added!", "success")
+        else:
+            flash("Please provide a valid product name and price.", "danger")
+        return redirect(url_for("admin"))
+
+    products = Product.query.order_by(Product.id.desc()).all()
+    all_orders = Order.query.order_by(Order.id.desc()).all()
+    return render_template("admin.html", products=products, orders=all_orders)
+
+
+@app.route("/admin/product/delete/<int:product_id>")
+@login_required
+def delete_product(product_id):
+    if not current_user.is_admin:
+        flash("Admin access required.", "danger")
+        return redirect(url_for("index"))
+
+    product = Product.query.get_or_404(product_id)
+    db.session.delete(product)
+    db.session.commit()
+    flash("Product deleted.", "info")
+    return redirect(url_for("admin"))
+
+
+@app.route("/admin/order/status/<int:order_id>", methods=["POST"])
+@login_required
+def update_order_status(order_id):
+    if not current_user.is_admin:
+        flash("Admin access required.", "danger")
+        return redirect(url_for("index"))
+
+    order = Order.query.get_or_404(order_id)
+    new_status = request.form.get("status", "Confirmed")
+    if new_status in ORDER_STAGES:
+        order.status = new_status
+        db.session.commit()
+        flash(f"Order #{order.id} status updated to {new_status}.", "success")
+
+    return redirect(url_for("admin"))
+
+
+with app.app_context():
+    db.create_all()
+    seed_data()
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000, debug=True)
